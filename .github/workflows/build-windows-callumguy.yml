@@ -1,0 +1,104 @@
+name: Build Windows EXE (CallumGuy PvZ)
+
+on:
+  push:
+    branches:
+      - windows-build-callumguy
+    paths:
+      - ".github/workflows/build-windows-callumguy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout build configuration
+        uses: actions/checkout@v4
+
+      - name: Download source project
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/callumguy/Plants-vs-Zombies.git source
+
+      - name: Install Godot 4.3
+        shell: pwsh
+        run: |
+          $release = Invoke-RestMethod -Uri "https://api.github.com/repos/godotengine/godot/releases/tags/4.3-stable"
+          $asset = $release.assets | Where-Object { $_.name -eq "Godot_v4.3-stable_win64.exe.zip" } | Select-Object -First 1
+          if (-not $asset) { throw "Godot 4.3 Windows editor archive not found." }
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile godot.zip
+          Expand-Archive godot.zip -DestinationPath godot
+          $godotExe = Get-ChildItem godot -Filter "Godot_v4.3-stable_win64.exe" -Recurse | Select-Object -First 1
+          if (-not $godotExe) { throw "Godot executable missing." }
+          "GODOT_EXE=$($godotExe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Install export templates
+        shell: pwsh
+        run: |
+          $url = "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz"
+          Invoke-WebRequest -Uri $url -OutFile templates.tpz
+          $templateZip = Join-Path $PWD "templates.zip"
+          Copy-Item templates.tpz $templateZip
+          $templateDir = Join-Path $env:APPDATA "Godot\export_templates\4.3.stable"
+          New-Item -ItemType Directory -Force -Path $templateDir | Out-Null
+          Expand-Archive $templateZip -DestinationPath (Join-Path $PWD "template_unpack")
+          $sourceTemplates = Join-Path $PWD "template_unpack\templates"
+          Copy-Item (Join-Path $sourceTemplates "*") $templateDir -Recurse -Force
+
+      - name: Import project and prepare Windows preset
+        shell: pwsh
+        run: |
+          $preset = @'
+          [preset.0]
+          name="Windows Desktop"
+          platform="Windows Desktop"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/PlantsVsZombies.exe"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          debug/export_console_wrapper=1
+          binary_format/embed_pck=true
+          texture_format/bptc=false
+          texture_format/s3tc=true
+          texture_format/etc=false
+          texture_format/etc2=false
+          '@
+          Set-Content -Path "source/export_presets.cfg" -Value $preset -Encoding utf8
+          New-Item -ItemType Directory -Force -Path "source/build" | Out-Null
+          & $env:GODOT_EXE --headless --editor --path source --import
+          if ($LASTEXITCODE -ne 0) { throw "Godot import failed with exit code $LASTEXITCODE" }
+
+      - name: Export Windows executable
+        shell: pwsh
+        run: |
+          & $env:GODOT_EXE --headless --path source --export-release "Windows Desktop" "source/build/PlantsVsZombies.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Windows export failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path "source/build/PlantsVsZombies.exe")) { throw "EXE was not created." }
+          Get-ChildItem "source/build" -Recurse | Select-Object FullName,Length
+
+      - name: Package Windows build
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "source/build/PlantsVsZombies.exe" -DestinationPath "PlantsVsZombies-Windows.zip" -Force
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlantsVsZombies-Windows
+          path: PlantsVsZombies-Windows.zip
+          if-no-files-found: error
+          retention-days: 30
