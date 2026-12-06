@@ -125,13 +125,9 @@ jobs:
       - name: Rebuild Godot import cache
         shell: bash
         run: |
-          # Upstream checked in stale import metadata from another environment.
-          find source -type f -name '*.import' -delete
+          # Keep the upstream import settings, but rebuild the generated cache from scratch.
           rm -rf source/.godot
           ./godot/Godot_v4.3-stable_linux.x86_64 --headless --editor --path source --import
-
-      - name: Import project
-        run: ./godot/Godot_v4.3-stable_linux.x86_64 --headless --editor --path source --import
 
       - name: Export Android APK
         shell: bash
