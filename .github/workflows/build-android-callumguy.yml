@@ -38,11 +38,11 @@ jobs:
           from pathlib import Path
           p = Path("source/particle_manager.gd")
           s = p.read_text()
-          import re
-          fixed, count = re.subn(r'(?m)^func _ready\\(\\) -> void:\\s*\\n(?:^[ \\t].*\\n?)*\\Z', '', s)
-          if count != 1:
-              raise SystemExit("Could not isolate unfinished _ready() callback in particle_manager.gd")
-          p.write_text(fixed)
+          lines = s.splitlines(keepends=True)
+          indexes = [i for i, line in enumerate(lines) if line.strip() == "func _ready() -> void:"]
+          if len(indexes) != 1:
+              raise SystemExit("Could not locate unique unfinished _ready() callback in particle_manager.gd")
+          p.write_text("".join(lines[:indexes[0]]).rstrip() + "\\n")
           PY
 
           # The entity's flash-effect implementation is commented out upstream; avoid calling a missing method.
