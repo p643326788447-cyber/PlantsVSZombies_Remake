@@ -38,10 +38,11 @@ jobs:
           from pathlib import Path
           p = Path("source/particle_manager.gd")
           s = p.read_text()
-          block = '\n\nfunc _ready() -> void:\n    var path = ""\n    load_emitter("", $CPUParticles2D)\n'
-          if block not in s:
-              raise SystemExit("Expected unfinished _ready() block not found in particle_manager.gd")
-          p.write_text(s.replace(block, "\n", 1))
+          import re
+          fixed, count = re.subn(r'(?m)^func _ready\\(\\) -> void:\\s*\\n(?:^[ \\t].*\\n?)*\\Z', '', s)
+          if count != 1:
+              raise SystemExit("Could not isolate unfinished _ready() callback in particle_manager.gd")
+          p.write_text(fixed)
           PY
 
           # The entity's flash-effect implementation is commented out upstream; avoid calling a missing method.
