@@ -21,6 +21,14 @@ jobs:
       - name: Download source project
         run: git clone --depth 1 https://github.com/callumguy/Plants-vs-Zombies.git source
 
+      - name: Normalize asset folder casing for Linux
+        shell: bash
+        run: |
+          # The upstream project references these folders with capital letters,
+          # but the repository stores them in lowercase. Linux paths are case-sensitive.
+          mv source/assets source/Assets
+          mv source/Audio/music source/Audio/Music
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
