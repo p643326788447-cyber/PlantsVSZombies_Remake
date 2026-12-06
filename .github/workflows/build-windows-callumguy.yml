@@ -87,18 +87,14 @@ jobs:
       - name: Export Windows executable
         shell: pwsh
         run: |
-          Push-Location source
-          try {
-            & $env:GODOT_EXE --headless --path . --export-release "Windows Desktop" "build/PlantsVsZombies.exe" --verbose
-            $code = $LASTEXITCODE
-            Write-Host "Godot export exit code: $code"
-            Get-ChildItem . -Filter "*.exe" -Recurse | Select-Object FullName,Length
-            if ($code -is [int] -and $code -ne 0) { throw "Windows export failed: $code" }
-            if (-not (Test-Path "build/PlantsVsZombies.exe")) { throw "EXE was not created in source/build." }
-          }
-          finally {
-            Pop-Location
-          }
+          $output = Join-Path $PWD "source\build\PlantsVsZombies.exe"
+          New-Item -ItemType Directory -Force -Path (Split-Path $output) | Out-Null
+          & $env:GODOT_EXE --headless --path source --export-release "Windows Desktop" $output --verbose
+          $code = $LASTEXITCODE
+          Write-Host "Godot export exit code: $code"
+          Get-ChildItem "source\build" -Force | Select-Object FullName,Length
+          if ($code -is [int] -and $code -ne 0) { throw "Windows export failed: $code" }
+          if (-not (Test-Path $output)) { throw "EXE was not created at $output" }
 
       - name: Package Windows build
         shell: pwsh
