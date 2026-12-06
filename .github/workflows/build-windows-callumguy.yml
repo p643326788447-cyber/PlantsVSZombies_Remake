@@ -43,6 +43,7 @@ jobs:
           $templateDir = Join-Path $env:APPDATA "Godot\export_templates\4.3.stable"
           New-Item -ItemType Directory -Force -Path $templateDir | Out-Null
           Copy-Item (Join-Path $PWD "template_unpack\templates\*") $templateDir -Recurse -Force
+          Get-ChildItem $templateDir | Select-Object Name,Length
 
       - name: Prepare Windows export preset
         shell: pwsh
@@ -68,6 +69,7 @@ jobs:
           custom_template/release=""
           debug/export_console_wrapper=1
           binary_format/embed_pck=true
+          binary_format/architecture="x86_64"
           texture_format/bptc=false
           texture_format/s3tc=true
           texture_format/etc=false
@@ -79,16 +81,24 @@ jobs:
       - name: Import project
         shell: pwsh
         run: |
-          & $env:GODOT_EXE --headless --editor --path source --import
+          & $env:GODOT_EXE --headless --editor --path source --import --verbose
           if ($LASTEXITCODE -is [int] -and $LASTEXITCODE -ne 0) { throw "Godot import failed: $LASTEXITCODE" }
 
       - name: Export Windows executable
         shell: pwsh
         run: |
-          & $env:GODOT_EXE --headless --path source --export-release "Windows Desktop" "source/build/PlantsVsZombies.exe"
-          if ($LASTEXITCODE -is [int] -and $LASTEXITCODE -ne 0) { throw "Windows export failed: $LASTEXITCODE" }
-          if (-not (Test-Path "source/build/PlantsVsZombies.exe")) { throw "EXE was not created." }
-          Get-ChildItem "source/build" -Recurse | Select-Object FullName,Length
+          Push-Location source
+          try {
+            & $env:GODOT_EXE --headless --path . --export-release "Windows Desktop" "build/PlantsVsZombies.exe" --verbose
+            $code = $LASTEXITCODE
+            Write-Host "Godot export exit code: $code"
+            Get-ChildItem . -Filter "*.exe" -Recurse | Select-Object FullName,Length
+            if ($code -is [int] -and $code -ne 0) { throw "Windows export failed: $code" }
+            if (-not (Test-Path "build/PlantsVsZombies.exe")) { throw "EXE was not created in source/build." }
+          }
+          finally {
+            Pop-Location
+          }
 
       - name: Package Windows build
         shell: pwsh
