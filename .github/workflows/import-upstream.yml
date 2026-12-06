@@ -1,8 +1,6 @@
 name: Import original Godot project
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
