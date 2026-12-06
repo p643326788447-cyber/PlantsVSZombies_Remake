@@ -6,6 +6,10 @@ const COLS := 8
 const FONT_SIZE := 24
 
 var language := "fa"
+var animation_time := 0.0
+var environment_index := 0
+var environment_rect := Rect2()
+const ENVIRONMENTS := ["DAY", "NIGHT", "POOL", "FOG", "ROOF"]
 var screen := "loading"
 var loading_elapsed := 0.0
 var selected_plant := "shooter"
@@ -36,6 +40,7 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 func _process(delta: float) -> void:
+	animation_time += delta
 	if screen == "loading":
 		loading_elapsed += delta
 		if loading_elapsed >= 2.2:
@@ -106,16 +111,38 @@ func _draw() -> void:
 		_draw_end_screen(size)
 
 func _draw_backdrop(size: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("#8bd5e8"))
-	draw_circle(Vector2(size.x * 0.84, size.y * 0.12), 48, Color("#ffe58a"))
+	var skies := [Color("#8bd5e8"), Color("#17294c"), Color("#82cbdc"), Color("#9aa9ad"), Color("#b7c5d1")]
+	var grounds := [Color("#5ba94c"), Color("#263d35"), Color("#4b9e86"), Color("#718c79"), Color("#687d68")]
+	draw_rect(Rect2(Vector2.ZERO, size), skies[environment_index])
+	if environment_index == 1:
+		draw_circle(Vector2(size.x * 0.84, size.y * 0.12), 39, Color("#f4edc8"))
+		for i in range(32):
+			var sx := fposmod(float(i) * 137.0 + 29.0, size.x)
+			var sy := fposmod(float(i) * 71.0 + 11.0, size.y * 0.62)
+			draw_circle(Vector2(sx, sy), 1.8, Color("#fff5c9"))
+	else:
+		draw_circle(Vector2(size.x * 0.84, size.y * 0.12), 48, Color("#ffe58a"))
 	for i in range(5):
 		var cx := fposmod(float(i) * 287.0 + 90.0, size.x + 160.0) - 80.0
 		var cy := 65.0 + float(i % 2) * 42.0
 		draw_circle(Vector2(cx, cy), 27, Color("#f5fbf4"))
 		draw_circle(Vector2(cx + 25, cy - 9), 34, Color("#f5fbf4"))
 		draw_circle(Vector2(cx + 53, cy + 2), 25, Color("#f5fbf4"))
-	draw_rect(Rect2(0, size.y * 0.73, size.x, size.y * 0.27), Color("#5ba94c"))
-	draw_rect(Rect2(0, size.y * 0.88, size.x, size.y * 0.12), Color("#397d3e"))
+	draw_rect(Rect2(0, size.y * 0.73, size.x, size.y * 0.27), grounds[environment_index])
+	draw_rect(Rect2(0, size.y * 0.88, size.x, size.y * 0.12), grounds[environment_index].darkened(0.24))
+	if environment_index == 2:
+		for i in range(7):
+			var yy := size.y * 0.77 + i * 18.0
+			draw_line(Vector2(0, yy), Vector2(size.x, yy + sin(animation_time * 1.2 + i) * 5.0), Color(0.72, 0.93, 0.91, 0.24), 3.0)
+	elif environment_index == 3:
+		for i in range(4):
+			var fy := size.y * (0.18 + i * 0.17) + sin(animation_time * 0.25 + i) * 12.0
+			draw_rect(Rect2(-20, fy, size.x + 40, 23), Color(0.91, 0.96, 0.91, 0.13))
+	elif environment_index == 4:
+		for i in range(9):
+			var bx := i * size.x / 8.0
+			var bh := 35.0 + float((i * 37) % 70)
+			draw_rect(Rect2(bx, size.y * 0.73 - bh, size.x / 10.0, bh), Color("#8796a1"))
 
 func _draw_loading(size: Vector2) -> void:
 	var panel := Rect2(size.x * 0.18, size.y * 0.24, size.x * 0.64, size.y * 0.48)
@@ -138,10 +165,12 @@ func _draw_menu(size: Vector2) -> void:
 	_draw_hero_plant(Vector2(size.x * 0.32, size.y * 0.50), 1.0)
 	_draw_hero_zombie(Vector2(size.x * 0.68, size.y * 0.50), 1.0)
 	start_rect = Rect2(size.x * 0.36, size.y * 0.64, size.x * 0.28, 58)
-	language_rect = Rect2(size.x * 0.41, size.y * 0.75, size.x * 0.18, 42)
+	language_rect = Rect2(size.x * 0.41, size.y * 0.74, size.x * 0.18, 38)
+	environment_rect = Rect2(size.x * 0.34, size.y * 0.82, size.x * 0.32, 38)
 	_draw_button(start_rect, _tr("START GAME", "شروع بازی"), Color("#5b9e45"))
 	_draw_button(language_rect, _tr("فارسی / English", "فارسی / English"), Color("#d39b43"))
-	_draw_text(_tr("Offline • Original characters • Build your own garden", "آفلاین • شخصیت‌های تازه • باغ خودت را بساز"), Vector2(0, size.y * 0.91), size.x, 16, Color("#ffffff"))
+	_draw_button(environment_rect, _tr("WORLD: " + ENVIRONMENTS[environment_index], "محیط: " + _environment_fa()), Color("#b7d4e5"))
+	_draw_text(_tr("Offline • Original characters • Build your own garden", "آفلاین • شخصیت‌های تازه • باغ خودت را بساز"), Vector2(0, size.y * 0.94), size.x, 15, Color("#ffffff"))
 
 func _draw_game(size: Vector2) -> void:
 	board = Rect2(40, 166, size.x - 80, size.y - 205)
@@ -203,7 +232,7 @@ func _draw_hero_zombie(pos: Vector2, scale: float) -> void:
 func _draw_sunflower(pos: Vector2, s: float) -> void:
 	_draw_plant_stem(pos, s)
 	for i in range(10):
-		var a := TAU * float(i) / 10.0
+		var a := TAU * float(i) / 10.0 + sin(animation_time * 1.7) * 0.07
 		draw_circle(pos + Vector2(cos(a), sin(a)) * 27.0 * s, 11.0 * s, Color("#ffcf42"))
 	draw_circle(pos, 21.0 * s, Color("#8d542c"))
 	draw_circle(pos, 16.0 * s, Color("#754325"))
@@ -215,11 +244,13 @@ func _draw_sunflower(pos: Vector2, s: float) -> void:
 
 func _draw_peashooter(pos: Vector2, s: float) -> void:
 	_draw_plant_stem(pos, s)
-	draw_circle(pos + Vector2(6, -13) * s, 24 * s, Color("#4caa43"))
-	draw_circle(pos + Vector2(20, -17) * s, 14 * s, Color("#327e39"))
-	draw_circle(pos + Vector2(23, -18) * s, 8 * s, Color("#173e2c"))
-	draw_circle(pos + Vector2(-2, -20) * s, 4 * s, Color("#ffffff"))
-	draw_circle(pos + Vector2(-1, -20) * s, 2 * s, Color("#172a1d"))
+	var bob := sin(animation_time * 3.0 + pos.x * 0.02) * 2.5
+	var head := pos + Vector2(0, bob)
+	draw_circle(head + Vector2(6, -13) * s, 24 * s, Color("#4caa43"))
+	draw_circle(head + Vector2(20, -17) * s, 14 * s, Color("#327e39"))
+	draw_circle(head + Vector2(23, -18) * s, 8 * s, Color("#173e2c"))
+	draw_circle(head + Vector2(-2, -20) * s, 4 * s, Color("#ffffff"))
+	draw_circle(head + Vector2(-1, -20) * s, 2 * s, Color("#172a1d"))
 	draw_circle(pos + Vector2(-18, 3) * s, 16 * s, Color("#58b34a"))
 	draw_circle(pos + Vector2(17, 7) * s, 13 * s, Color("#63bd50"))
 
@@ -238,10 +269,12 @@ func _draw_wallnut(pos: Vector2, s: float) -> void:
 	draw_arc(pos + Vector2(0, 9) * s, 7 * s, 0.3, PI - 0.3, 12, Color("#54321e"), 2 * s)
 
 func _draw_zombie(pos: Vector2, s: float) -> void:
-	draw_line(pos + Vector2(0, 20) * s, pos + Vector2(-8, 52) * s, Color("#454d50"), 9 * s)
-	draw_line(pos + Vector2(0, 20) * s, pos + Vector2(15, 50) * s, Color("#454d50"), 9 * s)
-	draw_line(pos + Vector2(-5, 0) * s, pos + Vector2(-31, 16) * s, Color("#596c60"), 8 * s)
-	draw_line(pos + Vector2(7, 0) * s, pos + Vector2(30, 11) * s, Color("#596c60"), 8 * s)
+	var stride := sin(animation_time * 7.0 + pos.x * 0.035) * 7.0
+	var arm_sway := cos(animation_time * 5.0 + pos.x * 0.02) * 4.0
+	draw_line(pos + Vector2(0, 20) * s, pos + Vector2(-8 + stride, 52) * s, Color("#454d50"), 9 * s)
+	draw_line(pos + Vector2(0, 20) * s, pos + Vector2(15 - stride, 50) * s, Color("#454d50"), 9 * s)
+	draw_line(pos + Vector2(-5, 0) * s, pos + Vector2(-31, 16 + arm_sway) * s, Color("#596c60"), 8 * s)
+	draw_line(pos + Vector2(7, 0) * s, pos + Vector2(30, 11 - arm_sway) * s, Color("#596c60"), 8 * s)
 	draw_circle(pos, 25 * s, Color("#91a88a"))
 	draw_circle(pos + Vector2(-8, -4) * s, 5 * s, Color("#ffffff"))
 	draw_circle(pos + Vector2(9, -4) * s, 5 * s, Color("#ffffff"))
@@ -289,6 +322,8 @@ func _handle_tap(pos: Vector2) -> void:
 			_start_game()
 		elif language_rect.has_point(pos):
 			language = "en" if language == "fa" else "fa"
+		elif environment_rect.has_point(pos):
+			environment_index = (environment_index + 1) % ENVIRONMENTS.size()
 		queue_redraw()
 		return
 	if screen == "won" or screen == "lost":
@@ -362,6 +397,9 @@ func _load_map() -> void:
 			var parsed = JSON.parse_string(file.get_as_text())
 			if parsed is Dictionary and parsed.get("tiles", []).size() == ROWS * COLS:
 				map_tiles = parsed.tiles
+
+func _environment_fa() -> String:
+	return ["روز", "شب", "استخر", "مه", "پشت‌بام"][environment_index]
 
 func _tr(english: String, persian: String) -> String:
 	return persian if language == "fa" else english
