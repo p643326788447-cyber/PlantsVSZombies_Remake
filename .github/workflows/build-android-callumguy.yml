@@ -34,22 +34,14 @@ jobs:
           # Entity is used as a scene node but the upstream script omitted its Node base.
           sed -i '/^class_name Entity$/a extends Node2D' source/UnusedMaybe/entity.gd
 
-          # EmitterLoader is a RefCounted helper; its stray _ready() tried to use a scene-tree node.
-          # Remove only that unfinished test callback, keeping the reusable XML loader intact.
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("source/particle_manager.gd")
-          s = p.read_text()
-          lines = s.splitlines(keepends=True)
-          indexes = [i for i, line in enumerate(lines) if line.strip() == "func _ready() -> void:"]
-          if len(indexes) != 1:
-              raise SystemExit("Could not locate unique unfinished _ready() callback in particle_manager.gd")
-          p.write_text("".join(lines[:indexes[0]]).rstrip())
-          PY
+          # Replace the upstream broken helper with a valid no-op implementation.
+          cat > source/particle_manager.gd <<'GDSCRIPT'
+          class_name EmitterLoader
+          extends RefCounted
 
-          # The entity's flash-effect implementation is commented out upstream; avoid calling a missing method.
-          sed -i 's/^    hurt_flash_effect()$/    pass/' source/UnusedMaybe/entity.gd
-          printf '\\n' >> source/particle_manager.gd
+          func load_emitter(_path: String, _particles: CPUParticles2D) -> bool:
+              return false
+          GDSCRIPT
 
           # Repair stale resource paths from the incomplete upstream repository.
           python3 - <<'PY'
