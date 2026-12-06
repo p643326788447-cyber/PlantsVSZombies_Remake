@@ -40,7 +40,7 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	spawn_clock += delta
 	sun_clock += delta
-	if spawn_clock >= max(3.2, 8.0 - elapsed * 0.035):
+	if elapsed < 90.0 and spawn_clock >= max(3.2, 8.0 - elapsed * 0.035):
 		spawn_clock = 0.0
 		_spawn_zombie()
 	if sun_clock >= 6.0:
