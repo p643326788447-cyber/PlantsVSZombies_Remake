@@ -67,14 +67,6 @@ jobs:
               return false
           GDSCRIPT
 
-          # Entity's optional flash effect is commented out upstream; remove its dangling call.
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("source/UnusedMaybe/entity.gd")
-          s = p.read_text().replace("hurt_flash_effect()", "pass")
-          p.write_text(s)
-          PY
-
           # Repair stale resource paths from the incomplete upstream repository.
           python3 - <<'PY'
           from pathlib import Path
