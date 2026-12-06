@@ -125,9 +125,12 @@ jobs:
       - name: Rebuild Godot import cache
         shell: bash
         run: |
-          # Keep the upstream import settings, but rebuild the generated cache from scratch.
+          # Rebuild the editor-generated cache while preserving each asset's import settings.
           rm -rf source/.godot
-          ./godot/Godot_v4.3-stable_linux.x86_64 --headless --editor --path source --import
+          ./godot/Godot_v4.3-stable_linux.x86_64 --headless --editor --path source --import --verbose
+          echo "Imported cache files:"
+          find source/.godot/imported -maxdepth 1 -type f | wc -l
+          test -s source/.godot/imported/Icons.png-eb33c2b2c4dafce070571bab7045ce61.ctex
 
       - name: Export Android APK
         shell: bash
