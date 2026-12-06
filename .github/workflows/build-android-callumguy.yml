@@ -31,8 +31,32 @@ jobs:
           mkdir -p source/Audio/Music
           cp -a source/Audio/music/. source/Audio/Music/
 
-          # Entity is used as a scene node but the upstream script omitted its Node base.
-          sed -i '/^class_name Entity$/a extends Node2D' source/UnusedMaybe/entity.gd
+          # Replace the unused, unfinished Entity helper with a parse-safe node script.
+          cat > source/UnusedMaybe/entity.gd <<'GDSCRIPT'
+          class_name Entity
+          extends Node2D
+
+          signal died
+
+          var grid_position: Vector2
+          var sprites: Array
+
+          func _ready() -> void:
+              pass
+
+          func connections() -> void:
+              pass
+
+          func _health_changed(_health: int, _max_health: int) -> void:
+              pass
+
+          func hurt_flash_effect() -> void:
+              pass
+
+          func _died() -> void:
+              died.emit()
+              queue_free()
+          GDSCRIPT
 
           # Replace the upstream broken helper with a valid no-op implementation.
           cat > source/particle_manager.gd <<'GDSCRIPT'
