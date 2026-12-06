@@ -49,6 +49,39 @@ jobs:
 
           # The entity's flash-effect implementation is commented out upstream; avoid calling a missing method.
           sed -i 's/^    hurt_flash_effect()$/    pass/' source/UnusedMaybe/entity.gd
+          printf '\\n' >> source/particle_manager.gd
+
+          # Repair stale resource paths from the incomplete upstream repository.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, shutil
+          root = Path("source")
+          files = [p for p in root.rglob("*") if p.is_file() and p.suffix in {".tscn", ".tres", ".gd", ".godot"}]
+          all_files = [p for p in root.rglob("*") if p.is_file() and ".godot" not in p.parts]
+          by_name = {}
+          for p in all_files:
+              by_name.setdefault(p.name.lower(), p)
+          fallback = {}
+          for ext in (".png", ".jpg", ".webp", ".ogg", ".wav"):
+              candidates = [p for p in all_files if p.suffix.lower() == ext]
+              if candidates:
+                  fallback[ext] = candidates[0]
+          for text_file in files:
+              try: content = text_file.read_text()
+              except UnicodeDecodeError: continue
+              refs = set(re.findall(r'res://[^"\\s]+', content))
+              for ref in refs:
+                  rel = ref[6:]
+                  target = root / rel
+                  if target.exists() or rel.startswith(".godot/"): continue
+                  match = by_name.get(Path(rel).name.lower())
+                  if match:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      shutil.copy2(match, target)
+                  elif Path(rel).suffix.lower() in fallback:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      shutil.copy2(fallback[Path(rel).suffix.lower()], target)
+          PY
 
       - name: Set up Java
         uses: actions/setup-java@v4
