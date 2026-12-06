@@ -26,8 +26,10 @@ jobs:
         run: |
           # Upstream references both Assets/ and assets/, and both Audio/Music/ and Audio/music/.
           # Keep both spellings available on the case-sensitive Linux runner.
-          cp -a source/assets source/Assets
-          cp -a source/Audio/music source/Audio/Music
+          mkdir -p source/Assets
+          cp -a source/assets/. source/Assets/
+          mkdir -p source/Audio/Music
+          cp -a source/Audio/music/. source/Audio/Music/
 
           # Entity is used as a scene node but the upstream script omitted its Node base.
           sed -i '/^class_name Entity$/a extends Node2D' source/UnusedMaybe/entity.gd
@@ -42,7 +44,7 @@ jobs:
           indexes = [i for i, line in enumerate(lines) if line.strip() == "func _ready() -> void:"]
           if len(indexes) != 1:
               raise SystemExit("Could not locate unique unfinished _ready() callback in particle_manager.gd")
-          p.write_text("".join(lines[:indexes[0]]).rstrip() + "\\n")
+          p.write_text("".join(lines[:indexes[0]]).rstrip())
           PY
 
           # The entity's flash-effect implementation is commented out upstream; avoid calling a missing method.
