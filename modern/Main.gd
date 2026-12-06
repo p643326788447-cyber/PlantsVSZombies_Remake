@@ -240,8 +240,14 @@ func _draw_lawn() -> void:
 
 func _draw_sprite(sprite_name: String, center: Vector2, dimensions: Vector2) -> void:
 	var texture := sprites.get(sprite_name) as Texture2D
-	if texture != null:
-		draw_texture_rect(texture, Rect2(center - dimensions * 0.5, dimensions), false)
+	if texture == null:
+		return
+	var phase := animation_time * (2.0 if sprite_name == "zombie" else 1.5) + center.x * 0.015
+	var bob := sin(phase) * (3.5 if sprite_name != "wall" else 1.5)
+	var tilt := sin(phase * 0.7) * (0.035 if sprite_name == "zombie" else 0.018)
+	draw_set_transform(center + Vector2(0, bob), tilt, dimensions / texture.get_size())
+	draw_texture(texture, -texture.get_size() * 0.5)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_hero_plant(pos: Vector2, scale: float) -> void:
 	_draw_sunflower(pos, scale)
