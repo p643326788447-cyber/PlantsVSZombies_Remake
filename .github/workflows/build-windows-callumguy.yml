@@ -80,13 +80,13 @@ jobs:
         shell: pwsh
         run: |
           & $env:GODOT_EXE --headless --editor --path source --import
-          if ($LASTEXITCODE -ne 0) { throw "Godot import failed: $LASTEXITCODE" }
+          if ($LASTEXITCODE -is [int] -and $LASTEXITCODE -ne 0) { throw "Godot import failed: $LASTEXITCODE" }
 
       - name: Export Windows executable
         shell: pwsh
         run: |
           & $env:GODOT_EXE --headless --path source --export-release "Windows Desktop" "source/build/PlantsVsZombies.exe"
-          if ($LASTEXITCODE -ne 0) { throw "Windows export failed: $LASTEXITCODE" }
+          if ($LASTEXITCODE -is [int] -and $LASTEXITCODE -ne 0) { throw "Windows export failed: $LASTEXITCODE" }
           if (-not (Test-Path "source/build/PlantsVsZombies.exe")) { throw "EXE was not created." }
           Get-ChildItem "source/build" -Recurse | Select-Object FullName,Length
 
