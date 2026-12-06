@@ -1,0 +1,47 @@
+name: Import original Godot project
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this project
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Copy original Godot source and assets
+        run: |
+          git clone --depth 1 https://github.com/wolda-wolda/PlantsVS.Zombie.git /tmp/upstream
+          rsync -a --delete             --exclude='.git/'             --exclude='.github/'             --exclude='.DS_Store'             --exclude='Export/'             /tmp/upstream/ ./
+          cat > README.md <<'EOF'
+          # PlantsVSZombies Remake
+
+          This repository starts from the Godot project by **wolda-wolda**:
+          https://github.com/wolda-wolda/PlantsVS.Zombie
+
+          The upstream project is distributed under **GNU GPL-3.0**. Its original
+          LICENSE file is retained. Changes in this repository must preserve the
+          GPL-3.0 notices and mark modified files appropriately.
+
+          The original exported desktop executable folder is intentionally omitted;
+          the editable Godot source and game assets are retained.
+
+          **Engine compatibility:** the upstream project uses Godot 3-era APIs
+          (including GDNative). It has not yet been migrated or tested in Godot 4.
+          EOF
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No import changes detected."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Import original Godot game source and assets"
+            git push
+          fi
