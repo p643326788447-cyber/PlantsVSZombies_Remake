@@ -122,6 +122,14 @@ jobs:
           EOF
           mkdir -p source/build
 
+      - name: Rebuild Godot import cache
+        shell: bash
+        run: |
+          # Upstream checked in stale import metadata from another environment.
+          find source -type f -name '*.import' -delete
+          rm -rf source/.godot
+          ./godot/Godot_v4.3-stable_linux.x86_64 --headless --editor --path source --import
+
       - name: Import project
         run: ./godot/Godot_v4.3-stable_linux.x86_64 --headless --editor --path source --import
 
