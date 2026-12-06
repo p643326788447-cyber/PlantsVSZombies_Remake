@@ -6,7 +6,8 @@ const COLS := 8
 const FONT_SIZE := 24
 
 var language := "fa"
-var screen := "menu"
+var screen := "loading"
+var loading_elapsed := 0.0
 var selected_plant := "shooter"
 var sun := 150
 var elapsed := 0.0
@@ -35,6 +36,12 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 func _process(delta: float) -> void:
+	if screen == "loading":
+		loading_elapsed += delta
+		if loading_elapsed >= 2.2:
+			screen = "menu"
+		queue_redraw()
+		return
 	if screen != "game" or editor_mode:
 		return
 	elapsed += delta
@@ -89,7 +96,9 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var size := get_viewport_rect().size
 	_draw_backdrop(size)
-	if screen == "menu":
+	if screen == "loading":
+		_draw_loading(size)
+	elif screen == "menu":
 		_draw_menu(size)
 	elif screen == "game":
 		_draw_game(size)
@@ -107,6 +116,19 @@ func _draw_backdrop(size: Vector2) -> void:
 		draw_circle(Vector2(cx + 53, cy + 2), 25, Color("#f5fbf4"))
 	draw_rect(Rect2(0, size.y * 0.73, size.x, size.y * 0.27), Color("#5ba94c"))
 	draw_rect(Rect2(0, size.y * 0.88, size.x, size.y * 0.12), Color("#397d3e"))
+
+func _draw_loading(size: Vector2) -> void:
+	var panel := Rect2(size.x * 0.18, size.y * 0.24, size.x * 0.64, size.y * 0.48)
+	draw_style_box(_panel_style(Color("#f7f0d7"), Color("#70472d")), panel)
+	_draw_hero_plant(Vector2(size.x * 0.36, size.y * 0.48), 0.82)
+	_draw_text("GARDEN GUARDIANS", Vector2(panel.position.x + 180, panel.position.y + 105), panel.size.x - 210, 34, Color("#3d6c38"))
+	_draw_text(_tr("Preparing your garden...", "در حال آماده‌سازی باغ..."), Vector2(panel.position.x, panel.position.y + 160), panel.size.x, 22, Color("#77563a"))
+	var bar := Rect2(size.x * 0.29, size.y * 0.62, size.x * 0.42, 18)
+	draw_style_box(_panel_style(Color("#e1d4b8"), Color("#80502f")), bar)
+	var progress := clampf(loading_elapsed / 2.2, 0.0, 1.0)
+	draw_rect(Rect2(bar.position + Vector2(4, 4), Vector2((bar.size.x - 8) * progress, bar.size.y - 8)), Color("#69a94b"))
+	var dots := ".".repeat(int(loading_elapsed * 3.0) % 4)
+	_draw_text("LOADING" + dots, Vector2(0, size.y * 0.77), size.x, 17, Color("#ffffff"))
 
 func _draw_menu(size: Vector2) -> void:
 	var panel := Rect2(size.x * 0.17, size.y * 0.12, size.x * 0.66, size.y * 0.75)
