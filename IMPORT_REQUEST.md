@@ -1,0 +1,1 @@
+Import request marker. GitHub Actions should import the editable upstream Godot project and assets on push.
