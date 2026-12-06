@@ -1,0 +1,114 @@
+name: Build Android APK (CallumGuy PvZ)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-android-callumguy.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout build configuration
+        uses: actions/checkout@v4
+
+      - name: Download source project
+        run: git clone --depth 1 https://github.com/callumguy/Plants-vs-Zombies.git source
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Install Godot 4.3 and Android export templates
+        shell: bash
+        run: |
+          mkdir -p godot templates
+          curl -L "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip -d godot
+          chmod +x godot/Godot_v4.3-stable_linux.x86_64
+          curl -L "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          unzip -q templates.tpz -d templates
+          cp -a templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+      - name: Configure Godot Android SDK
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Prepare Android export preset
+        shell: bash
+        run: |
+          cat > source/export_presets.cfg <<'EOF'
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/PlantsVsZombies.apk"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          gradle_build/use_gradle_build=false
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=false
+          version/code=1
+          version/name="1.0"
+          package/unique_name="org.godotengine.plantsvszombies"
+          package/name="Plants vs Zombies"
+          package/signed=true
+          screen/immersive_mode=true
+          EOF
+          mkdir -p source/build
+
+      - name: Import project
+        run: ./godot/Godot_v4.3-stable_linux.x86_64 --headless --editor --path source --import
+
+      - name: Export Android APK
+        shell: bash
+        run: |
+          set -o pipefail
+          ./godot/Godot_v4.3-stable_linux.x86_64 --headless --path source --export-debug "Android" source/build/PlantsVsZombies.apk --verbose
+          test -s source/build/PlantsVsZombies.apk
+          ls -lh source/build/PlantsVsZombies.apk
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlantsVsZombies-Android-APK
+          path: source/build/PlantsVsZombies.apk
+          if-no-files-found: error
+          retention-days: 30
