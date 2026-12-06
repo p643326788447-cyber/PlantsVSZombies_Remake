@@ -9,6 +9,7 @@ var language := "fa"
 var animation_time := 0.0
 var environment_index := 0
 var environment_rect := Rect2()
+var menu_art: Texture2D
 const ENVIRONMENTS := ["DAY", "NIGHT", "POOL", "FOG", "ROOF"]
 var screen := "loading"
 var loading_elapsed := 0.0
@@ -31,6 +32,7 @@ var save_rect := Rect2()
 var home_rect := Rect2()
 
 func _ready() -> void:
+	menu_art = load("res://modern/assets/garden_menu.svg") as Texture2D
 	_load_map()
 	set_process(true)
 	queue_redraw()
@@ -43,7 +45,7 @@ func _process(delta: float) -> void:
 	animation_time += delta
 	if screen == "loading":
 		loading_elapsed += delta
-		if loading_elapsed >= 2.2:
+		if loading_elapsed >= 4.0:
 			screen = "menu"
 		queue_redraw()
 		return
@@ -111,6 +113,9 @@ func _draw() -> void:
 		_draw_end_screen(size)
 
 func _draw_backdrop(size: Vector2) -> void:
+	if menu_art != null and (screen == "menu" or screen == "loading"):
+		draw_texture_rect(menu_art, Rect2(Vector2.ZERO, size), false)
+		return
 	var skies := [Color("#8bd5e8"), Color("#17294c"), Color("#82cbdc"), Color("#9aa9ad"), Color("#b7c5d1")]
 	var grounds := [Color("#5ba94c"), Color("#263d35"), Color("#4b9e86"), Color("#718c79"), Color("#687d68")]
 	draw_rect(Rect2(Vector2.ZERO, size), skies[environment_index])
@@ -145,32 +150,32 @@ func _draw_backdrop(size: Vector2) -> void:
 			draw_rect(Rect2(bx, size.y * 0.73 - bh, size.x / 10.0, bh), Color("#8796a1"))
 
 func _draw_loading(size: Vector2) -> void:
-	var panel := Rect2(size.x * 0.18, size.y * 0.24, size.x * 0.64, size.y * 0.48)
-	draw_style_box(_panel_style(Color("#f7f0d7"), Color("#70472d")), panel)
-	_draw_hero_plant(Vector2(size.x * 0.36, size.y * 0.48), 0.82)
-	_draw_text("GARDEN GUARDIANS", Vector2(panel.position.x + 180, panel.position.y + 105), panel.size.x - 210, 34, Color("#3d6c38"))
-	_draw_text(_tr("Preparing your garden...", "در حال آماده‌سازی باغ..."), Vector2(panel.position.x, panel.position.y + 160), panel.size.x, 22, Color("#77563a"))
-	var bar := Rect2(size.x * 0.29, size.y * 0.62, size.x * 0.42, 18)
-	draw_style_box(_panel_style(Color("#e1d4b8"), Color("#80502f")), bar)
-	var progress := clampf(loading_elapsed / 2.2, 0.0, 1.0)
-	draw_rect(Rect2(bar.position + Vector2(4, 4), Vector2((bar.size.x - 8) * progress, bar.size.y - 8)), Color("#69a94b"))
-	var dots := ".".repeat(int(loading_elapsed * 3.0) % 4)
-	_draw_text("LOADING" + dots, Vector2(0, size.y * 0.77), size.x, 17, Color("#ffffff"))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.08, 0.10, 0.48))
+	var title := "GARDEN GUARDIANS"
+	_draw_text(title, Vector2(0, size.y * 0.30 + 5), size.x, 58, Color(0.10, 0.23, 0.13, 0.8))
+	_draw_text(title, Vector2(0, size.y * 0.30), size.x, 58, Color("#fff2a5"))
+	_draw_text(_tr("A garden worth protecting", "باغی که ارزش محافظت دارد"), Vector2(0, size.y * 0.39), size.x, 25, Color("#ffffff"))
+	var bar := Rect2(size.x * 0.27, size.y * 0.77, size.x * 0.46, 28)
+	draw_style_box(_panel_style(Color("#f7e9bc"), Color("#754426")), bar)
+	var progress := clampf(loading_elapsed / 4.0, 0.0, 1.0)
+	draw_rect(Rect2(bar.position + Vector2(6, 6), Vector2((bar.size.x - 12) * progress, bar.size.y - 12)), Color("#78d34c"))
+	var shine_x := bar.position.x + 6 + fposmod(animation_time * 260.0, max(1.0, bar.size.x - 12))
+	draw_rect(Rect2(shine_x, bar.position.y + 6, 12, bar.size.y - 12), Color(1, 1, 1, 0.30))
+	_draw_text("%d%%" % int(progress * 100.0), Vector2(0, size.y * 0.85), size.x, 19, Color("#ffffff"))
 
 func _draw_menu(size: Vector2) -> void:
-	var panel := Rect2(size.x * 0.17, size.y * 0.12, size.x * 0.66, size.y * 0.75)
-	draw_style_box(_panel_style(Color("#f7f0d7"), Color("#70472d")), panel)
-	_draw_text("GARDEN GUARDIANS", Vector2(panel.position.x, panel.position.y + 55), panel.size.x, 44, Color("#3d6c38"))
-	_draw_text(_tr("A cheerful garden defense adventure", "ماجراجویی دفاع از باغ"), Vector2(panel.position.x, panel.position.y + 91), panel.size.x, 22, Color("#77563a"))
-	_draw_hero_plant(Vector2(size.x * 0.32, size.y * 0.50), 1.0)
-	_draw_hero_zombie(Vector2(size.x * 0.68, size.y * 0.50), 1.0)
-	start_rect = Rect2(size.x * 0.36, size.y * 0.64, size.x * 0.28, 58)
-	language_rect = Rect2(size.x * 0.41, size.y * 0.74, size.x * 0.18, 38)
-	environment_rect = Rect2(size.x * 0.34, size.y * 0.82, size.x * 0.32, 38)
-	_draw_button(start_rect, _tr("START GAME", "شروع بازی"), Color("#5b9e45"))
-	_draw_button(language_rect, _tr("فارسی / English", "فارسی / English"), Color("#d39b43"))
-	_draw_button(environment_rect, _tr("WORLD: " + ENVIRONMENTS[environment_index], "محیط: " + _environment_fa()), Color("#b7d4e5"))
-	_draw_text(_tr("Offline • Original characters • Build your own garden", "آفلاین • شخصیت‌های تازه • باغ خودت را بساز"), Vector2(0, size.y * 0.94), size.x, 15, Color("#ffffff"))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.07, 0.06, 0.14))
+	var title_y := size.y * 0.22
+	_draw_text("GARDEN GUARDIANS", Vector2(0, title_y + 5), size.x, 60, Color(0.05, 0.18, 0.08, 0.85))
+	_draw_text("GARDEN GUARDIANS", Vector2(0, title_y), size.x, 60, Color("#fff0a0"))
+	_draw_text(_tr("THE GARDEN IS UNDER ATTACK!", "باغ در خطر است!"), Vector2(0, title_y + 42), size.x, 23, Color("#ffffff"))
+	start_rect = Rect2(size.x * 0.40, size.y * 0.61, size.x * 0.22, 68)
+	language_rect = Rect2(size.x * 0.40, size.y * 0.72, size.x * 0.105, 42)
+	environment_rect = Rect2(size.x * 0.515, size.y * 0.72, size.x * 0.19, 42)
+	_draw_button(start_rect, _tr("PLAY", "شروع بازی"), Color("#8bd64d"))
+	_draw_button(language_rect, _tr("فارسی / EN", "فارسی / EN"), Color("#f2c65c"))
+	_draw_button(environment_rect, _tr("WORLD: " + ENVIRONMENTS[environment_index], "محیط: " + _environment_fa()), Color("#c4e6f0"))
+	_draw_text(_tr("OFFLINE ADVENTURE", "ماجراجویی آفلاین"), Vector2(0, size.y * 0.94), size.x, 17, Color("#ffffff"))
 
 func _draw_game(size: Vector2) -> void:
 	board = Rect2(40, 166, size.x - 80, size.y - 205)
