@@ -21,13 +21,31 @@ jobs:
       - name: Download source project
         run: git clone --depth 1 https://github.com/callumguy/Plants-vs-Zombies.git source
 
-      - name: Normalize asset folder casing for Linux
+      - name: Fix upstream Linux paths and unfinished scripts
         shell: bash
         run: |
-          # The upstream project references these folders with capital letters,
-          # but the repository stores them in lowercase. Linux paths are case-sensitive.
-          mv source/assets source/Assets
-          mv source/Audio/music source/Audio/Music
+          # Upstream references both Assets/ and assets/, and both Audio/Music/ and Audio/music/.
+          # Keep both spellings available on the case-sensitive Linux runner.
+          cp -a source/assets source/Assets
+          cp -a source/Audio/music source/Audio/Music
+
+          # Entity is used as a scene node but the upstream script omitted its Node base.
+          sed -i '/^class_name Entity$/a extends Node2D' source/UnusedMaybe/entity.gd
+
+          # EmitterLoader is a RefCounted helper; its stray _ready() tried to use a scene-tree node.
+          # Remove only that unfinished test callback, keeping the reusable XML loader intact.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/particle_manager.gd")
+          s = p.read_text()
+          block = '\n\nfunc _ready() -> void:\n    var path = ""\n    load_emitter("", $CPUParticles2D)\n'
+          if block not in s:
+              raise SystemExit("Expected unfinished _ready() block not found in particle_manager.gd")
+          p.write_text(s.replace(block, "\n", 1))
+          PY
+
+          # The entity's flash-effect implementation is commented out upstream; avoid calling a missing method.
+          sed -i 's/^    hurt_flash_effect()$/    pass/' source/UnusedMaybe/entity.gd
 
       - name: Set up Java
         uses: actions/setup-java@v4
