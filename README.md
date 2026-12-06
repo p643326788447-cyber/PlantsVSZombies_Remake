@@ -4,6 +4,7 @@ This branch introduces a new Godot 4.7-compatible entry point while retaining th
 
 ## Current remake prototype
 - Offline 2D lane-defense gameplay with five lanes.
+- Animated opening screen with a progress bar.
 - Original, procedurally drawn cartoon plants and zombies (no copied PvZ artwork).
 - Plant selection, sun economy, projectiles, incoming waves, and win/lose states.
 - Persian/English menu labels.
