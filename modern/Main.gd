@@ -10,6 +10,8 @@ var animation_time := 0.0
 var environment_index := 0
 var environment_rect := Rect2()
 var menu_art: Texture2D
+var grass_tile: Texture2D
+var sprites: Dictionary = {}
 const ENVIRONMENTS := ["DAY", "NIGHT", "POOL", "FOG", "ROOF"]
 var screen := "loading"
 var loading_elapsed := 0.0
@@ -33,6 +35,13 @@ var home_rect := Rect2()
 
 func _ready() -> void:
 	menu_art = load("res://modern/assets/garden_menu.svg") as Texture2D
+	grass_tile = load("res://modern/assets/grass_tile.svg") as Texture2D
+	sprites = {
+		"sun": load("res://modern/assets/sunflower.svg"),
+		"shooter": load("res://modern/assets/peashooter.svg"),
+		"wall": load("res://modern/assets/wallnut.svg"),
+		"zombie": load("res://modern/assets/zombie.svg")
+	}
 	_load_map()
 	set_process(true)
 	queue_redraw()
@@ -207,27 +216,32 @@ func _draw_lawn() -> void:
 		for col in range(COLS):
 			var idx := row * COLS + col
 			var r := Rect2(board.position.x + col * cw, board.position.y + row * ch, cw, ch)
-			var base := Color("#9acb63") if (row + col) % 2 == 0 else Color("#8cbd58")
+			if grass_tile != null:
+				draw_texture_rect(grass_tile, r, false)
+			else:
+				draw_rect(r, Color("#8cbd58"))
 			if map_tiles.size() == ROWS * COLS and map_tiles[idx] == 1:
-				base = Color("#d2b778")
+				draw_rect(r, Color(0.78, 0.61, 0.34, 0.38))
 			elif map_tiles.size() == ROWS * COLS and map_tiles[idx] == 2:
-				base = Color("#75b9c9")
-			draw_rect(r, base)
-			draw_rect(r, Color(0.24, 0.38, 0.16, 0.18), false, 2.0)
-			for d in range(3):
-				draw_line(r.position + Vector2(10 + d * 17, ch - 12), r.position + Vector2(14 + d * 17, ch - 22), Color(0.22, 0.48, 0.18, 0.28), 2.0)
+				draw_rect(r, Color(0.18, 0.58, 0.82, 0.42))
+			draw_rect(r, Color(0.18, 0.34, 0.12, 0.24), false, 2.0)
 	for plant in plants:
 		if plant.type == "sun":
-			_draw_sunflower(Vector2(plant.x, plant.y), 0.72)
+			_draw_sprite("sun", Vector2(plant.x, plant.y), Vector2(82, 94))
 		elif plant.type == "shooter":
-			_draw_peashooter(Vector2(plant.x, plant.y), 0.72)
+			_draw_sprite("shooter", Vector2(plant.x, plant.y), Vector2(104, 92))
 		elif plant.type == "wall":
-			_draw_wallnut(Vector2(plant.x, plant.y), 0.72)
+			_draw_sprite("wall", Vector2(plant.x, plant.y), Vector2(70, 82))
 	for zombie in zombies:
-		_draw_zombie(Vector2(zombie.x, zombie.y), 0.70)
+		_draw_sprite("zombie", Vector2(zombie.x, zombie.y), Vector2(84, 108))
 	for bullet in bullets:
 		draw_circle(Vector2(bullet.x, bullet.y), 8, Color("#9be34e"))
 		draw_circle(Vector2(bullet.x - 2, bullet.y - 2), 3, Color("#e6ffb5"))
+
+func _draw_sprite(sprite_name: String, center: Vector2, dimensions: Vector2) -> void:
+	var texture := sprites.get(sprite_name) as Texture2D
+	if texture != null:
+		draw_texture_rect(texture, Rect2(center - dimensions * 0.5, dimensions), false)
 
 func _draw_hero_plant(pos: Vector2, scale: float) -> void:
 	_draw_sunflower(pos, scale)
